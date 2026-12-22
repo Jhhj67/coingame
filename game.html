@@ -435,6 +435,8 @@ frameborder="1"
     </script>
 
 
+
+
 <!--CG_LOADING-->
 <style>
 #cgload{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;
@@ -507,22 +509,29 @@ frameborder="1"
   return v;}
  function setp(v){v=Math.max(0,Math.min(100,v));pct.textContent=Math.floor(v)+'%';
   fill.style.width=v+'%';roll.style.left=v+'%';}
+ var seenTransfer=false,lastMove=Date.now(),lastShown=-1;
+ function bye(){ if(!root.parentNode) return; clearInterval(tipTimer);
+  root.classList.add('out');setTimeout(function(){if(root.parentNode)root.remove();},800);}
+ // 언제든 클릭/키 입력/터치하면 로딩 화면을 치우고 게임 화면(pygbag)을 보여 줌 (3초 뒤부터)
+ ['pointerdown','keydown','touchstart'].forEach(function(n){
+  window.addEventListener(n,function(){ if(Date.now()-t0>3000) bye(); },true);});
  function finish(){ if(done) return; done=true; clearInterval(tipTimer);
   roll.classList.remove('spin'); setp(100);
   msg.className='msg go'; msg.textContent='준비 완료! 화면을 클릭하세요';
-  function bye(){root.classList.add('out');setTimeout(function(){root.remove();},800);
-   ['pointerdown','keydown','touchstart'].forEach(function(n){window.removeEventListener(n,bye,true);});}
-  ['pointerdown','keydown','touchstart'].forEach(function(n){window.addEventListener(n,bye,true);});
-  setTimeout(bye,120000);}
+  setTimeout(bye,8000);}   // 클릭 안 해도 8초 뒤엔 자동으로 치움
  function tick(){ if(done) return;
-  var r=real();
+  var now=Date.now(), r=real(), tr=document.getElementById('transfer');
+  if(tr){ var disp=getComputedStyle(tr).display; if(disp!=='none' && !tr.classList.contains('hidden')) seenTransfer=true;
+   else if(seenTransfer && now-t0>2000) return finish(); }      // pygbag 가 자기 로딩 UI 를 치우면 끝난 것
   if(r>=0){ if(r>shown) shown=r; setp(shown);
+   if(shown!==lastShown){lastShown=shown;lastMove=now;}
    if(shown>=99.5){ msg.textContent='게임을 준비하는 중...';
     var c=document.getElementById('canvas');
-    if(Date.now()-t0>3000 && c && c.width>100) return finish();
-    if(Date.now()-t0>20000) return finish(); } }
-  else if(Date.now()-t0>9000){ pct.textContent='...'; }   // 신호 없음: 퍼센트 대신 점 표시
-  if(Date.now()-t0>150000) return finish();
+    if(now-t0>3000 && c && c.width>100) return finish();
+    if(now-t0>12000) return finish(); }
+   else if(shown>=30 && now-lastMove>15000) return finish(); }   // 퍼센트가 오래 멈추면 포기하고 치움
+  else if(now-t0>9000){ pct.textContent='...'; }
+  if(now-t0>60000) return finish();
   setTimeout(tick,150);}
  tick();
 })();
